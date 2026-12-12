@@ -22,7 +22,7 @@ jobs:
           cache: npm
       - uses: actions/setup-go@v6
         with:
-          go-version: 1.27.4
+          go-version: 1.27.5
           cache-dependency-path: cli/go.sum
       - name: Check Go formatting
         run: |
@@ -132,7 +132,7 @@ jobs:
           cache: npm
       - uses: actions/setup-go@v6
         with:
-          go-version: 1.27.4
+          go-version: 1.27.5
           cache-dependency-path: cli/go.sum
       - run: npm ci
       - name: Deploy Worker and assets
