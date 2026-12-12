@@ -14,12 +14,22 @@ const action = process.argv[2];
 if (!['dev', 'deploy', 'test'].includes(action)) throw new Error('CLOUDFLARE_COMMAND_INVALID');
 if (process.env.QRTOSS_BASE_PATH && process.env.QRTOSS_BASE_PATH !== '/')
   throw new Error('CLOUDFLARE_REQUIRES_ROOT_BASE_PATH');
+const target = process.env.QRTOSS_DEPLOY_TARGET;
+if (action === 'deploy' && target) {
+  if (!['production', 'staging'].includes(target)) throw new Error('INVALID_DEPLOY_TARGET');
+  if (!process.env.PUBLIC_ORIGIN) throw new Error('MISSING_PUBLIC_ORIGIN');
+}
 let temporaryDirectory;
 let configPath;
 try {
   if (action === 'deploy' && process.env.PUBLIC_ORIGIN) {
     const config = JSON.parse(await readFile('wrangler.jsonc', 'utf8'));
     const origin = new URL(process.env.PUBLIC_ORIGIN);
+    if (target === 'staging') {
+      if (!origin.hostname.endsWith('.workers.dev'))
+        throw new Error('STAGING_REQUIRES_WORKERS_DEV');
+      config.name = 'qrtoss-staging';
+    }
     config.vars.PUBLIC_ORIGIN = process.env.PUBLIC_ORIGIN;
     config.workers_dev = origin.hostname.endsWith('.workers.dev');
     config.routes = config.workers_dev ? [] : [{ pattern: origin.host, custom_domain: true }];

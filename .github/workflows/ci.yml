@@ -5,6 +5,7 @@ on:
     # Only branch pushes; tag pushes would re-run CI on an already-tested commit.
     branches: ['**']
   pull_request:
+  workflow_dispatch:  # Deploy the selected ref to staging after CI.
 
 permissions:
   contents: read
@@ -114,14 +115,14 @@ jobs:
   deploy:
     name: Deploy to Cloudflare
     needs: [test, e2e, container]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && github.ref == 'refs/heads/main')
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment:
-      name: production
+      name: ${{ github.event_name == 'workflow_dispatch' && 'staging' || 'production' }}
       url: ${{ vars.PUBLIC_ORIGIN }}
     concurrency:
-      group: cloudflare-production
+      group: cloudflare-${{ github.event_name == 'workflow_dispatch' && 'staging' || 'production' }}
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v5
@@ -136,11 +137,12 @@ jobs:
       - run: npm ci
       - name: Deploy Worker and assets
         run: |
-          : "${PUBLIC_ORIGIN:?Set the production PUBLIC_ORIGIN variable}"
-          : "${CLOUDFLARE_ACCOUNT_ID:?Set the production CLOUDFLARE_ACCOUNT_ID variable}"
-          : "${CLOUDFLARE_API_TOKEN:?Set the production CLOUDFLARE_API_TOKEN secret}"
+          : "${PUBLIC_ORIGIN:?Set the PUBLIC_ORIGIN variable}"
+          : "${CLOUDFLARE_ACCOUNT_ID:?Set the CLOUDFLARE_ACCOUNT_ID variable}"
+          : "${CLOUDFLARE_API_TOKEN:?Set the CLOUDFLARE_API_TOKEN secret}"
           npm run deploy:cloudflare
         env:
+          QRTOSS_DEPLOY_TARGET: ${{ github.event_name == 'workflow_dispatch' && 'staging' || 'production' }}
           PUBLIC_ORIGIN: ${{ vars.PUBLIC_ORIGIN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

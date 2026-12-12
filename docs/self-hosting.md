@@ -237,3 +237,15 @@ In the GitHub repository, open **Settings → Environments**, create **productio
 Create the token in Cloudflare **My Profile → API Tokens → Create Token**, using the **Edit Cloudflare Workers** template and restricting account resources to the target account. The account ID is available from the Cloudflare dashboard. The workflow passes these settings only to the deployment step; the API token is never a Worker runtime binding. Keep the token out of configuration files and source control.
 
 See [Cloudflare's GitHub Actions guide](https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/) and [GitHub environment configuration](https://docs.github.com/en/actions/how-tos/deploy/configure-and-manage-deployments/manage-environments).
+
+### Manual staging deployment
+
+Create a GitHub environment named `staging` with its own `CLOUDFLARE_ACCOUNT_ID` variable and `CLOUDFLARE_API_TOKEN` secret. Set its `PUBLIC_ORIGIN` variable to `https://qrtoss-staging.kodogu.workers.dev` (replace `kodogu` for another account). Only run trusted branches because their build scripts can access the deployment token.
+
+Once the workflow is on the default branch, select **Actions → CI → Run workflow** and choose the branch to test. After CI passes, the manual run sets `QRTOSS_DEPLOY_TARGET=staging`, overriding the default Worker name with `qrtoss-staging`. The configuration check requires the matching workers.dev hostname. All manual runs share this Worker and its own Durable Objects. Open the staging URL on two devices and use the CLI downloaded from that same URL for transfer tests.
+
+To check the staging package locally without publishing, run:
+
+```sh
+QRTOSS_DEPLOY_TARGET=staging PUBLIC_ORIGIN=https://qrtoss-staging.kodogu.workers.dev npm run deploy:cloudflare -- --dry-run
+```
